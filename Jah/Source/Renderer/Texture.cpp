@@ -12,7 +12,7 @@ namespace Jah {
 		{
 			case TextureFormat::Red:
 			{
-				m_InternalFormat = GL_RED;
+				m_InternalFormat = GL_R8;
 				m_DataFormat = GL_RED;
 				break;
 			}

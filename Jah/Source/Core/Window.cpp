@@ -69,6 +69,10 @@ namespace Jah {
 			s_GLFWInitialized = true;
 		}
 
+#ifdef JAH_DEBUG
+		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
+#endif
+
 		m_Window = glfwCreateWindow((int)props.Width, (int)props.Height, m_Data.Title.c_str(), nullptr, nullptr);
 		m_Context = new GraphicsContext(m_Window);
 		m_Context->Init();

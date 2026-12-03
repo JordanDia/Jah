@@ -10,38 +10,38 @@ namespace Jah {
 
 	struct Glyph
 	{
-		char Character;
-		Shared<Texture2D> Texture;
-		glm::ivec2 Size;
-		glm::ivec2 Bearing;
-		uint32_t Advance;
+
+		glm::vec2 Size;
+		glm::vec2 Bearing;
+		float Advance;
+		
+		glm::vec2 TexCoordMin;
+		glm::vec2 TexCoordMax;
 	};
-
-
 
 	class Font
 	{
-
-	public:
+	public:		
 		
-		Font() = default;
-		Font(const Font&) = default;
-		Font(const std::filesystem::path& filepath, float size);
-		~Font() = default;
+		Font(const std::filesystem::path& filepath, uint32_t pixelSize);
 
-		
-		const Glyph& GetGlyph(char c);
+		const Glyph* GetGlyph(char c);
+
+		const Shared<Texture2D>& GetAtlasTexture() const { return m_AtlasTexture; }
+		uint32_t GetPixelSize() const { return m_PixelSize; }
+		float GetLineHeight() const { return m_LineHeight; }
+
+		static Shared<Font> GetDefault();
 
 	private:
 		void LoadFromFile();
 
 	private:
-		std::filesystem::path m_Filepath;
-		float m_Size = 32;
-		Shared<Texture2D> m_Texture;
-		std::unordered_map<char, Glyph> m_Glyphs;
 
-		std::vector<uint8_t> m_FontBuffer;
+		uint32_t m_PixelSize = 0;
+		float m_LineHeight = 0.0f;
+		std::unordered_map<char, Glyph> m_Glyphs;
+		Shared<Texture2D> m_AtlasTexture;
 	};
 
 }
