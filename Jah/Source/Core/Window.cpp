@@ -75,7 +75,7 @@ namespace Jah {
 
 		
 		glfwSetWindowUserPointer(m_Window, &m_Data);
-		SetVsync(true);
+		SetVsync(false);
 
 		glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height) {
 			auto data = (WindowData*)glfwGetWindowUserPointer(window);
