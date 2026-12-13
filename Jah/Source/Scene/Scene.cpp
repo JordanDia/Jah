@@ -520,10 +520,7 @@ namespace Jah {
 	{
 		Renderer2D::BeginScene(camera);
 
-
-		auto fontFilepath = std::filesystem::absolute("Assets/Fonts/Roboto/Roboto-Regular.ttf");
-		Shared<Font> font = CreateShared<Font>(fontFilepath, 24.0f);
-		//Renderer2D::DrawString("KAMEHAMEHA!", font, glm::vec2(1.0f, 1.0f), glm::vec4(1.0f));
+		Renderer2D::DrawString("Hello, Jah", Font::GetDefault(), glm::translate(glm::mat4(1.0f), { -3.0f, 0.5f, 0.0f }), glm::vec4(0.2, 0.4, 1.0f, 1.0f));
 
 		// Draw Sprites
 		{

@@ -17,6 +17,9 @@ Intermediates/
 obj/
 build/
 
+#imgui
+imgui.ini
+
 # Logs
 *.log
 

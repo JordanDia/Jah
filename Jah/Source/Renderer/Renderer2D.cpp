@@ -40,6 +40,15 @@ namespace Jah {
 		int EntityID = 0;
 	};
 
+	struct TextVertex
+	{
+		glm::vec3 Position = {};
+		glm::vec4 Color = {};
+		glm::vec2 TexCoord = {};
+
+		int EntityID = 0;
+	};
+
 	struct Renderer2DData
 	{
 		static constexpr uint32_t MaxQuads = 20000;
@@ -61,7 +70,10 @@ namespace Jah {
 		Shared<Shader> LineShader;
 		float LineWidth = 2.0f;
 
+		Shared<VertexArray> TextVertexArray;
+		Shared<VertexBuffer> TextVertexBuffer;
 		Shared<Shader> TextShader;
+		Shared<Texture2D> FontAtlasTexture;
 
 		uint32_t QuadIndexCount = 0;
 		QuadVertex* QuadVertexBufferBase = nullptr;
@@ -74,6 +86,10 @@ namespace Jah {
 		uint32_t LineVertexCount = 0;
 		LineVertex* LineVertexBufferBase = nullptr;
 		LineVertex* LineVertexBufferPtr = nullptr;
+
+		uint32_t TextIndexCount = 0;
+		TextVertex* TextVertexBufferBase = nullptr;
+		TextVertex* TextVertexBufferPtr = nullptr;
 
 		std::array<Shared<Texture2D>, MaxTextureSlots> TextureSlots;
 		uint32_t TextureSlotIndex = 1;
@@ -151,6 +167,20 @@ namespace Jah {
 		Data.LineVertexArray->AddVertexBuffer(Data.LineVertexBuffer);
 		Data.LineVertexBufferBase = new LineVertex[Data.MaxVertices];
 
+		// Text
+		Data.TextVertexArray = CreateShared<VertexArray>();
+
+		Data.TextVertexBuffer = CreateShared<VertexBuffer>(Data.MaxVertices * sizeof(TextVertex));
+		Data.TextVertexBuffer->SetLayout({
+			{ ShaderDataType::Float3,	"a_Position"	},
+			{ ShaderDataType::Float4,	"a_Color"		},
+			{ ShaderDataType::Float2,	"a_TexCoord"	},
+			{ ShaderDataType::Int,		"a_EntityID"	},
+		});
+		Data.TextVertexArray->AddVertexBuffer(Data.TextVertexBuffer);
+		Data.TextVertexArray->SetIndexBuffer(quadIB);
+		Data.TextVertexBufferBase = new TextVertex[Data.MaxVertices];
+
 		// Textures
 		Data.WhiteTexture = CreateShared<Texture2D>(1, 1);
 		uint32_t whiteTextureData = 0xffffffff;
@@ -166,7 +196,7 @@ namespace Jah {
 		Data.TextShader = CreateShared<Shader>("Assets/Shaders/Renderer2D_Text.glsl");
 
 		Data.TextShader->Bind();
-		Data.TextShader->UploadUniformIntArray("u_Textures", samplers, Data.MaxTextureSlots);
+		Data.TextShader->UploadUniformInt("u_FontAtlas", 0);
 
 		Data.QuadShader->Bind();
 		Data.QuadShader->UploadUniformIntArray("u_Textures", samplers, Data.MaxTextureSlots);
@@ -182,6 +212,9 @@ namespace Jah {
 	{
 		delete[] Data.QuadVertexBufferBase;
 		delete[] Data.CircleVertexBufferBase;
+		delete[] Data.LineVertexBufferBase;
+		delete[] Data.TextVertexBufferBase;
+
 	}
 
 	void Renderer2D::BeginScene(Camera& camera, glm::mat4& transform)
@@ -267,6 +300,9 @@ namespace Jah {
 		Data.LineVertexCount = 0;
 		Data.LineVertexBufferPtr = Data.LineVertexBufferBase;
 
+		Data.TextIndexCount = 0;
+		Data.TextVertexBufferPtr = Data.TextVertexBufferBase;
+
 		Data.TextureSlotIndex = 1;
 	}
 
@@ -309,6 +345,17 @@ namespace Jah {
 			Data.LineShader->Bind();
 			Renderer::SetLineWidth(Data.LineWidth);
 			Renderer::DrawLines(Data.LineVertexArray, Data.LineVertexCount);
+			Data.Stats.DrawCalls++;
+		}
+
+		if (Data.TextIndexCount)
+		{
+			uint32_t dataSize = uint32_t((uint8_t*)Data.TextVertexBufferPtr - (uint8_t*)Data.TextVertexBufferBase);
+			Data.TextVertexBuffer->SetData(Data.TextVertexBufferBase, dataSize);
+
+			Data.FontAtlasTexture->Bind(0);
+			Data.TextShader->Bind();
+			Renderer::DrawIndexed(Data.TextVertexArray, Data.TextIndexCount);
 			Data.Stats.DrawCalls++;
 		}
 	}
@@ -665,27 +712,77 @@ namespace Jah {
 		DrawLine(lineVertices[3], lineVertices[0], color, entityID);
 	}
 
-	void Renderer2D::DrawString(const std::string& text, Shared<Font> font, const glm::vec2& position, const glm::vec4& color)
+	void Renderer2D::DrawString(const std::string& text, const Shared<Font>& font, const glm::mat4& transform, const glm::vec4& color, int entityID)
 	{
-		float x = position.x;
-		float y = position.y;
+		// One atlas per batch: if text from a different font is already queued, flush it first
+		if (Data.TextIndexCount > 0 && Data.FontAtlasTexture != font->GetAtlasTexture())
+			NextBatch();
+		Data.FontAtlasTexture = font->GetAtlasTexture();
+
+		// Glyph metrics are in pixels. Dividing by the font's pixel size makes the text
+ 		// one world unit tall (one "em"); the transform scales it from there
+ 		const float scale = 1.0f / (float)font->GetPixelSize();
+
+		float x = 0.0f;
+		float y = 0.0f;
 
 		for (char c : text)
 		{
-			const Glyph& glyph = font->GetGlyph(c);
-
-			if (!glyph.Texture)
+			if (c == '\n')
+			{
+				x = 0.0f;
+				y -= font->GetLineHeight() * scale;
+				continue;
+			}
+			const Glyph* glyph = font->GetGlyph(c);
+			if (!glyph)
+				glyph = font->GetGlyph('?');
+			if (!glyph)
 				continue;
 
-			float xpos = x + glyph.Bearing.x;
-			float ypos = y - (glyph.Size.y - glyph.Bearing.y);
+			if (glyph->Size.x > 0.0f && glyph->Size.y > 0.0f)
+			{
+				if (Data.TextIndexCount >= Renderer2DData::MaxIndices)
+					NextBatch();
+				
+				const float left = x + glyph->Bearing.x * scale;
+				const float top = y + glyph->Bearing.y * scale;
+				const float right = left + glyph->Size.x * scale;
+				const float bottom = top - glyph->Size.y * scale;
 
-			glm::vec2 size = { (float)glyph.Size.x,	(float)glyph.Size.y	};
+				const glm::vec4 corners[4] = {
+					{ left, bottom, 	0.0f, 1.0f },
+					{ right, bottom, 	0.0f, 1.0f },
+					{ right, top, 		0.0f, 1.0f },
+					{ left, top, 		0.0f, 1.0f },
+				};
 
-			DrawQuad({ xpos, ypos, 0.0f }, size, glyph.Texture);
+				const glm::vec2 texCoords[4] = {
+					{ glyph->TexCoordMin.x, glyph->TexCoordMin.y },
+					{ glyph->TexCoordMax.x, glyph->TexCoordMin.y },
+					{ glyph->TexCoordMax.x, glyph->TexCoordMax.y },
+					{ glyph->TexCoordMin.x, glyph->TexCoordMax.y },
+				};
 
-			x += glyph.Advance;
-		}	
+				for (int i = 0; i < 4; i++)
+				{
+					Data.TextVertexBufferPtr->Position = transform * corners[i];
+					Data.TextVertexBufferPtr->Color = color;
+					Data.TextVertexBufferPtr->TexCoord = texCoords[i];
+					Data.TextVertexBufferPtr->EntityID = entityID;
+					Data.TextVertexBufferPtr++;
+				}
+
+				Data.TextIndexCount += 6;
+				Data.Stats.QuadCount++;
+			}
+
+			x += glyph->Advance * scale;
+		}
+
+		
+
+		
 	}
 	
 

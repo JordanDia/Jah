@@ -10,7 +10,6 @@ namespace Jah {
 
 	struct Glyph
 	{
-
 		glm::vec2 Size;
 		glm::vec2 Bearing;
 		float Advance;
@@ -23,18 +22,15 @@ namespace Jah {
 	{
 	public:		
 		
-		Font(const std::filesystem::path& filepath, uint32_t pixelSize);
+		Font(const std::filesystem::path& filepath, uint32_t pixelSize = 64);
 
-		const Glyph* GetGlyph(char c);
+		const Glyph* GetGlyph(char c) const;
 
 		const Shared<Texture2D>& GetAtlasTexture() const { return m_AtlasTexture; }
 		uint32_t GetPixelSize() const { return m_PixelSize; }
 		float GetLineHeight() const { return m_LineHeight; }
 
 		static Shared<Font> GetDefault();
-
-	private:
-		void LoadFromFile();
 
 	private:
 
