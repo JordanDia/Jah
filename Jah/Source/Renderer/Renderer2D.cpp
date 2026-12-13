@@ -344,6 +344,7 @@ namespace Jah {
 			
 			Data.QuadVertexBufferPtr->TexCoord = texCoord;
 			Data.QuadVertexBufferPtr->TexIndex = whiteTextureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 
 		}
@@ -402,6 +403,7 @@ namespace Jah {
 
 			Data.QuadVertexBufferPtr->TexCoord = texCoord;
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 
 		}
@@ -454,6 +456,8 @@ namespace Jah {
 			Data.QuadVertexBufferPtr->Color = color;
 			Data.QuadVertexBufferPtr->TexCoord = texCoords[i];
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
+
 			Data.QuadVertexBufferPtr++;
 		}
 
@@ -510,6 +514,7 @@ namespace Jah {
 			Data.QuadVertexBufferPtr->Color = color;
 			Data.QuadVertexBufferPtr->TexCoord = texCoords[i];
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 		}
 
@@ -723,6 +728,7 @@ namespace Jah {
 
 			Data.QuadVertexBufferPtr->TexCoord = texCoord;
 			Data.QuadVertexBufferPtr->TexIndex = whiteTextureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 
 		}
@@ -780,6 +786,7 @@ namespace Jah {
 
 			Data.QuadVertexBufferPtr->TexCoord = texCoord;
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 
 		}
@@ -832,6 +839,7 @@ namespace Jah {
 			Data.QuadVertexBufferPtr->Color = color;
 			Data.QuadVertexBufferPtr->TexCoord = texCoords[i];
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 
 		}
@@ -891,6 +899,7 @@ namespace Jah {
 			Data.QuadVertexBufferPtr->Color = color;
 			Data.QuadVertexBufferPtr->TexCoord = texCoords[i];
 			Data.QuadVertexBufferPtr->TexIndex = textureIndex;
+			Data.QuadVertexBufferPtr->EntityID = -1;
 			Data.QuadVertexBufferPtr++;
 		}
 

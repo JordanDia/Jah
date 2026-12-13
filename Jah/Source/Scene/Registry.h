@@ -5,6 +5,7 @@
 #include <typeindex>
 #include <any>
 #include <vector>
+#include <algorithm>
 
 namespace Jah {
 
@@ -136,6 +137,10 @@ namespace Jah {
 		}
 
 		const std::vector<EntityID>& GetEntities() const { return m_Entities; }
+		bool IsValid(EntityID entityID) const
+		{
+			return std::find(m_Entities.begin(), m_Entities.end(), entityID) != m_Entities.end();
+		}
 
 	private:
 		std::unordered_map<std::type_index, std::unordered_map<uint32_t, std::any>> m_ComponentPools;

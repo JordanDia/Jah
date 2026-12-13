@@ -1,8 +1,5 @@
 #include "LayerStack.h"
 
-
-
-
 namespace Jah {
 
 	LayerStack::~LayerStack()
