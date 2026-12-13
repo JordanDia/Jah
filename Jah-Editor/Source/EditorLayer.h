@@ -107,5 +107,10 @@ namespace Jah {
 		Shared<Texture2D> m_IconPlay;
 		Shared<Texture2D> m_IconSimulate;
 		Shared<Texture2D> m_IconStop;
+
+
+		// Benchmark
+		std::vector<float> m_FrameTimes;
+		uint32_t m_WarmupFrames = 100;
 	};
 }

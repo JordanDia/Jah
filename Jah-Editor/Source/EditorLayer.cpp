@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <algorithm>
 #include "Utils/Utils.h"
 
 #include "ImGuizmo.h"
@@ -158,6 +159,54 @@ namespace Jah {
 				break;
 			}
 		}
+
+
+		{
+			int gridCount = 100;
+			const float gridExtent = 4.5f;
+			const float cell = gridExtent / gridCount;
+			const glm::vec2 quadSize = { cell * 0.9f, cell * 0.9f };
+			const float start = -gridExtent * 0.5f + cell * 0.5f;
+
+			Renderer2D::BeginScene(m_EditorCamera);
+			for (int y = 0; y < gridCount; y++)
+			{
+				for (int x = 0; x < gridCount; x++)
+				{
+					glm::vec2 pos = { start + x * cell, start + y * cell };
+					glm::vec4 color = { (float)x / gridCount, 0.3f, (float)y / gridCount, 1.0f };
+					Renderer2D::DrawQuad(pos, quadSize, color);
+				}
+			}
+			Renderer2D::EndScene();
+		}
+
+		if (m_WarmupFrames > 0)
+			m_WarmupFrames--;
+		else
+		{
+			m_FrameTimes.push_back(timestep.GetMilliseconds());
+			if (m_FrameTimes.size() == 1000)
+			{
+				float total = 0.0f;
+				for (float t : m_FrameTimes)
+					total += t;
+				float average = total / m_FrameTimes.size();
+
+				std::vector<float> sorted = m_FrameTimes;
+				std::sort(sorted.begin(), sorted.end());
+
+				float p99 = sorted[990];
+
+				auto stats = Renderer2D::GetStats();
+				JAH_INFO("Quads: {} | Draw calls: {} | Avg: {:.3f} ms | p99: {:.3f} ms",
+					stats.QuadCount, stats.DrawCalls, average, p99);
+
+				m_FrameTimes.clear();
+			}
+		}
+
+		
 
 		auto [mx, my] = ImGui::GetMousePos();
 		mx -= m_ViewportBounds[0].x;
